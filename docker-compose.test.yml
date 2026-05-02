@@ -1,0 +1,77 @@
+# 测试环境Docker配置
+
+services:
+  # 测试数据库
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: ketest_test
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d ketest_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 测试Redis
+  test-redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 测试后端
+  test-backend:
+    build: ./backend
+    ports:
+      - "8088:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://testuser:testpass@test-db:5432/ketest_test
+      REDIS_URL: redis://test-redis:6379/0
+      SECRET_KEY: test-secret-key
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+    depends_on:
+      test-db:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: >
+      sh -c "
+        echo '等待数据库就绪...' &&
+        sleep 5 &&
+        echo '运行数据库迁移...' &&
+        python -c 'import asyncio; from app.database import init_db; asyncio.run(init_db())' &&
+        echo '启动测试服务器...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000
+      "
+
+  # 测试运行器
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    depends_on:
+      - test-backend
+    environment:
+      KETEST_URL: http://test-backend:8000
+      KETEST_TOKEN: test-token
+      KETEST_PROJECT_ID: 1
+    volumes:
+      - ./tests:/app/tests
+      - ./reports:/app/reports
+    command: >
+      sh -c "
+        echo '等待后端服务就绪...' &&
+        sleep 10 &&
+        echo '运行测试...' &&
+        python -m pytest tests/ -v --tb=short --html=reports/test_report.html --self-contained-html
+      "

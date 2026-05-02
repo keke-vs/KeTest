@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "ketest-pytest"
+version = "0.1.0"
+description = "KeTest pytest plugin — auto-upload test reports to KeTest platform"
+requires-python = ">=3.9"
+
+[project.entry-points.pytest11]
+ketest = "ketest_pytest.plugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]

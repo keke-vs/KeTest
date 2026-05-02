@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.pyc
+*.whl
+.env
+*.egg-info/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+reports/
+.mypy_cache/
+.ruff_cache/
+.tooling/
+.vscode/
+.idea/
+*.log
