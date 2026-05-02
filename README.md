@@ -81,7 +81,7 @@ cp .env.example .env
 
 ```bash
 # 克隆项目
-git clone <repository-url>
+git clone git@github.com:keke-vs/KeTest.git
 cd KeTest
 
 # 启动所有服务
